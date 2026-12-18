@@ -29,12 +29,14 @@ agent-skills/
 ## インストール
 
 APM 0.34.0 と OpenCode V2 を基準にしています。OpenCode V1 は対象外です。
+以下では [uv](https://docs.astral.sh/uv/) の `uvx --from apm-cli==0.34.0` を使用し、
+既存の APM インストールを変更せず、動作確認済みバージョンで実行します。
 `<tag-or-sha>` は、この変更を含む公開済みタグまたはコミット SHA に置き換えてください。
 
 ```bash
-apm install 'ToruSumi/agent-skills#<tag-or-sha>' --target copilot,opencode
-apm compile --target opencode --dry-run
-apm compile --target opencode
+uvx --from apm-cli==0.34.0 apm install 'ToruSumi/agent-skills#<tag-or-sha>' --target copilot,opencode
+uvx --from apm-cli==0.34.0 apm compile --target opencode --dry-run
+uvx --from apm-cli==0.34.0 apm compile --target opencode
 ```
 
 OpenCode 向け instructions はインストールだけでは `AGENTS.md` に反映されないため、
@@ -61,7 +63,8 @@ Jira 操作はシェル承認を要求し、書き込み前の明示承認もエ
 - 外部依存は `apm.yml` の `ref` で固定しています。更新時は `ref` と `apm.lock.yaml` を同期します。
     Gitea は APM 0.34.0 が64桁 SHA をブランチ名として扱うため、取得可能なタグ `v1.2.0` を使用しています。
     タグは付け替え可能なため、利用先でもロックファイルを管理してください。
-- CI では利用先の `apm.lock.yaml` をコミットし、`apm install --frozen --target copilot,opencode` を使用します。
+- CI では利用先の `apm.lock.yaml` をコミットし、
+    `uvx --from apm-cli==0.34.0 apm install --frozen --target copilot,opencode` を使用します。
 - `Could not fetch org policy` は、インストール先の `origin` から推定した取得先への接続エラーです。
     取得先、VPN・プロキシ、HTTPS 接続、認証を確認してください。組織ポリシーを利用しない運用だと
     確認できた場合のみ `--no-policy` を追加できます。リポジトリ側では無効化しません。
@@ -69,6 +72,25 @@ Jira 操作はシェル承認を要求し、書き込み前の明示承認もエ
     警告を消すために実験機能を有効化する必要はありません。
 - 既存ファイルの競合が報告された場合は内容を比較してください。無条件に `--force` を使わず、
     手動編集を保持したうえで APM 管理ファイルを更新してください。
+
+### `gitea/cli` の `rev-parse --verify HEAD` が失敗する場合
+
+APM 0.39.3 で再現する互換性問題です。`gitea.com/gitea/cli` は SHA-256 形式の
+Git リポジトリで、コミット ID は64桁です。一方、このバージョンの APM は
+`apm_cli.utils.git_env._peeled_commit` で40桁のみを受け付けるため、
+Git 自体が正常に解決できる `HEAD` もエラーとして扱います。
+タグ `v1.2.0` の不存在や、組織ポリシー取得の警告が原因ではありません。
+
+インストール先で、動作確認済みバージョンを明示して再実行してください。
+Copilot のみの場合は以下のとおりです。
+
+```bash
+uvx --from apm-cli==0.34.0 apm install ToruSumi/agent-skills --target copilot
+```
+
+失敗したインストールはロールバックされるため、このエラーを解消するために
+`--force`、`--no-policy`、既存ファイルの削除を行う必要はありません。
+APM を更新する際は、タグの解決だけでなく `gt` スキルを含むインストール完了まで確認してください。
 
 ## 追加方法
 
