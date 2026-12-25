@@ -24,7 +24,7 @@ class AgentPackageTests(unittest.TestCase):
     def test_external_dependencies_are_pinned(self) -> None:
         package = APMPackage.from_apm_yml(ROOT / "apm.yml")
         remote = [dependency for dependency in package.get_apm_dependencies() if not dependency.is_local]
-        self.assertEqual(len(remote), 2)
+        self.assertEqual([dependency.repo_url for dependency in remote], ["jamesprial/github-skills"])
         for dependency in remote:
             with self.subTest(dependency=dependency.repo_url):
                 self.assertRegex(dependency.reference or "", r"^(?:[0-9a-f]{40}|v\d+\.\d+\.\d+)$")
